@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Светофорик — игра по ПДД для детей</title>
+  <style>
+    :root{
+      --dark:#0b3b4a;
+      --muted:#5b7d89;
+      --green:#06d6a0;
+      --red:#ef476f;
+      --yellow:#ffd166;
+      --blue:#118ab2;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0; min-height:100vh; padding:20px 14px;
+      display:flex; align-items:center; justify-content:center;
+      font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+      color:var(--dark);
+      background:
+        radial-gradient(circle at 15% 0%, #c9f2ff 0%, transparent 55%),
+        radial-gradient(circle at 100% 100%, #ffe9b0 0%, transparent 50%),
+        linear-gradient(160deg,#a8e6ff 0%, #d7f9e9 55%, #fff8dd 100%);
+      background-attachment:fixed;
+    }
+    .app{width:min(720px,100%);}
+
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:14px; padding:0 6px;
+    }
+    .logo{font-size:1.35rem; font-weight:700; letter-spacing:.5px; text-shadow:0 2px 0 rgba(255,255,255,.7);}
+    .icon-btn{
+      width:46px; height:46px; border-radius:50%; border:none; cursor:pointer; font-size:1.25rem;
+      background:#fff; box-shadow:0 6px 14px rgba(7,59,76,.15); transition:transform .15s;
+    }
+    .icon-btn:hover{transform:scale(1.08);}
+    .icon-btn:active{transform:scale(.95);}
+
+    .card{
+      background:rgba(255,255,255,.94); border-radius:30px; padding:26px 24px 28px;
+      box-shadow:0 18px 44px rgba(7,59,76,.18), inset 0 0 0 3px rgba(255,255,255,.8);
+      animation:pop .3s ease;
+    }
+    @keyframes pop{from{opacity:0; transform:scale(.97) translateY(6px);} to{opacity:1; transform:none;}}
+
+    h1{font-size:1.6rem; margin:10px 0 8px; line-height:1.25;}
+    .lead{font-size:1.02rem; line-height:1.5; color:var(--muted); margin:0 auto 22px; max-width:34em;}
+
+    .start{text-align:center;}
+    .traffic-light{
+      width:76px; margin:0 auto 14px; padding:10px;
+      display:flex; flex-direction:column; gap:9px; border-radius:20px;
+      background:#12333d; box-shadow:0 12px 24px rgba(7,59,76,.3), inset 0 -5px 12px rgba(0,0,0,.45);
+    }
+    .lamp{width:56px; height:56px; border-radius:50%;}
+    .lamp.red{background:var(--red); box-shadow:0 0 18px rgba(239,71,111,.9); opacity:.4;}
+    .lamp.yellow{background:var(--yellow); box-shadow:0 0 18px rgba(255,209,102,.9); opacity:.4;}
+    .lamp.green{background:var(--green); box-shadow:0 0 22px rgba(6,214,160,1); animation:lampPulse 1.4s ease-in-out infinite;}
+    @keyframes lampPulse{50%{opacity:.55;}}
+
+    .btn{
+      font:inherit; font-weight:700; border:none; cursor:pointer;
+      border-radius:16px; padding:15px 28px; font-size:1.05rem;
+      transition:transform .12s, box-shadow .15s, filter .15s;
+    }
+    .btn.primary{
+      color:#fff; background:linear-gradient(180deg,#16e0ac,#05b98a);
+      box-shadow:0 8px 0 #04926d, 0 12px 22px rgba(5,185,138,.35);
+    }
+    .btn.primary:hover{filter:brightness(1.05);}
+    .btn.primary:active{transform:translateY(4px); box-shadow:0 4px 0 #04926d, 0 6px 12px rgba(5,185,138,.3);}
+
+    .progress{margin-bottom:6px;}
+    .progress-info{
+      display:flex; justify-content:space-between;
+      font-size:.9rem; font-weight:700; color:var(--muted); margin-bottom:8px;
+    }
+    .score{color:var(--dark);}
+    .bar{height:10px; background:#e4f3f8; border-radius:999px; overflow:hidden;}
+    .bar-fill{
+      height:100%; border-radius:999px;
+      background:linear-gradient(90deg,#7ee8c4,#06d6a0);
+      transition:width .35s ease;
+    }
+
+    .signs{
+      display:flex; justify-content:center; gap:18px;
+      margin:16px 0 10px; flex-wrap:wrap;
+    }
+    .sign-wrap{display:flex; flex-direction:column; align-items:center; gap:6px;}
+    .sign{
+      width:130px; height:130px;
+      background:#fff; border-radius:14px; padding:4px;
+      box-shadow:0 8px 18px rgba(7,59,76,.15);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+    }
+    .sign img{
+      width:100%; height:100%; object-fit:contain; display:block;
+    }
+    .sign-label{font-weight:700; color:var(--blue); font-size:1.05rem;}
+
+    .emoji-big{
+      font-size:3.4rem; text-align:center; margin:16px 0 6px;
+      animation:float 3s ease-in-out infinite;
+    }
+    @keyframes float{0%,100%{transform:translateY(0);} 50%{transform:translateY(-7px);}}
+
+    .question{font-size:1.25rem; line-height:1.4; margin:8px 0 16px; text-align:center;}
+
+    .answer{
+      display:flex; align-items:center; gap:14px;
+      width:100%; padding:14px 16px; margin-top:12px;
+      border:3px solid #d9eef5; border-radius:18px;
+      background:#f7fdff; color:var(--dark);
+      font:inherit; font-size:1.02rem; text-align:left; cursor:pointer;
+      transition:transform .12s, box-shadow .15s, border-color .15s, background .15s;
+    }
+    .answer:hover:not(:disabled){
+      transform:translateY(-2px); border-color:#7fd8f7;
+      box-shadow:0 8px 18px rgba(17,138,178,.15);
+    }
+    .answer:disabled{opacity:1; cursor:default;}
+    .badge{
+      flex:0 0 34px; height:34px; border-radius:50%;
+      background:var(--blue); color:#fff;
+      display:grid; place-items:center; font-weight:700;
+    }
+    .answer-text{flex:1;}
+    .answer.correct{background:#e6fff7; border-color:var(--green);}
+    .answer.correct .badge{background:var(--green);}
+    .answer.wrong{background:#ffe9ef; border-color:var(--red);}
+    .answer.wrong .badge{background:var(--red);}
+
+    .feedback{
+      margin-top:18px; padding:16px 18px; border-radius:18px;
+      background:#f0f9ff; border:3px dashed #a8dff5; animation:pop .3s ease;
+    }
+    .feedback.good{background:#e9fff8; border-color:var(--green);}
+    .feedback.bad{background:#fff0f4; border-color:var(--red);}
+    .feedback h3{margin:0 0 6px; font-size:1.05rem;}
+    .feedback p{margin:0 0 14px; line-height:1.45; font-size:.98rem;}
+
+    .result{text-align:center;}
+    .result-emoji{font-size:3.6rem;}
+    .stars{font-size:2.1rem; letter-spacing:6px; margin:6px 0 12px;}
+    .score-line{font-size:1.1rem; margin:0 0 8px;}
+
+    .hint{text-align:center; font-size:.8rem; color:var(--muted); margin-top:14px; opacity:.85;}
+
+    @media (max-width:520px){
+      .card{padding:20px 16px 22px; border-radius:24px;}
+      h1{font-size:1.35rem;}
+      .question{font-size:1.1rem;}
+      .emoji-big{font-size:2.8rem;}
+      .answer{font-size:.98rem; padding:12px 14px;}
+      .lamp{width:44px; height:44px;}
+      .traffic-light{width:64px;}
+      .sign{width:110px; height:110px;}
+      .signs{gap:12px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="logo">🚦 Светофорик</div>
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="Выключить звук">🔊</button>
+    </header>
+    <main id="screen" class="card"></main>
+    <p class="hint">Настоящие дорожные знаки по ГОСТ Р 52290-2004 · Светоотражающие элементы</p>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ============================================================
+       ДОРОЖНЫЕ ЗНАКИ — НАСТОЯЩИЕ ИЗОБРАЖЕНИЯ (Wikimedia Commons)
+       ============================================================ */
+    const W = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+
+    const SIGNS = {
+      children:       W + 'RU_road_sign_1.23.svg?width=200',
+      noentry:        W + 'RU_road_sign_3.1.svg?width=200',
+      giveway:        W + 'RU_road_sign_2.4.svg?width=200',
+      crosswalk:      W + 'RU_road_sign_5.19.1.svg?width=200',
+      crosswalkWarn:  W + 'RU_road_sign_1.22.svg?width=200',
+      bikepath:       W + 'RU_road_sign_4.4.1.svg?width=200',
+      nobikes:        W + 'RU_road_sign_3.9.svg?width=200',
+      mainroad:       W + 'RU_road_sign_2.1.svg?width=200',
+      roadworks:      W + 'RU_road_sign_1.25.svg?width=200',
+      speed40:        W + 'RU_road_sign_3.24-40.svg?width=200',
+      busstop:        W + 'RU_road_sign_5.16.svg?width=200',
+      pedestrianpath: W + 'RU_road_sign_4.5.1.svg?width=200'
+    };
+
+    /* ============================================================
+       ВОПРОСЫ (22 в пуле, 12 за раунд)
+       ============================================================ */
+    const POOL = [
+      {
+        signs: ['children'],
+        q: 'Что означает этот знак?',
+        options: [
+          'Впереди детский сад, школа или площадка',
+          'Здесь можно играть детям',
+          'Детям вход воспрещён',
+          'Дорога только для детей'
+        ],
+        correct: 0,
+        explain: 'Знак 1.23 «Дети» — предупреждающий. Он говорит водителю, что рядом школа, детский сад или площадка, откуда на дорогу могут выбежать дети. Будь внимательнее!'
+      },
+      {
+        signs: ['noentry'],
+        q: 'Что означает этот знак?',
+        options: [
+          'Проезд разрешён только грузовикам',
+          'Въезд транспорта запрещён («кирпич»)',
+          'Остановка запрещена',
+          'Конец дороги'
+        ],
+        correct: 1,
+        explain: 'Знак 3.1 «Въезд запрещён» (в народе — «кирпич») запрещает въезд любого транспорта. Под него нельзя заезжать даже на велосипеде.'
+      },
+      {
+        signs: ['giveway'],
+        q: 'Что означает этот перевёрнутый треугольник?',
+        options: [
+          'Главная дорога',
+          'Уступи дорогу',
+          'Осторожно, дети',
+          'Пешеходный переход'
+        ],
+        correct: 1,
+        explain: 'Знак 2.4 «Уступи дорогу». Водитель должен пропустить транспорт, который едет по пересекаемой дороге. Пешеходам тоже стоит помнить: на такой дороге машины обязаны уступать, но лучше убедиться, что тебя действительно пропускают.'
+      },
+      {
+        signs: ['crosswalk'],
+        q: 'Что означает этот синий квадратный знак?',
+        options: [
+          'Пешеходная дорожка',
+          'Пешеходный переход',
+          'Дети',
+          'Место отдыха'
+        ],
+        correct: 1,
+        explain: 'Это знак 5.19.1 «Пешеходный переход». Он показывает, где можно переходить дорогу. Не путай с «Пешеходной дорожкой» (4.5.1) — там ходят пешеходы, но перехода через дорогу нет.'
+      },
+      {
+        signs: ['bikepath', 'nobikes'],
+        q: 'Какой из двух знаков РАЗРЕШАЕТ движение на велосипеде?',
+        options: [
+          'Знак А',
+          'Знак Б',
+          'Оба разрешают',
+          'Ни один не разрешает'
+        ],
+        correct: 0,
+        explain: 'Знак А (синий круг) — «Велосипедная дорожка». Здесь можно ехать на велосипеде. Знак Б (красная кайма) — «Движение на велосипедах запрещено».'
+      },
+      {
+        signs: ['mainroad'],
+        q: 'Что означает этот жёлтый ромб?',
+        options: [
+          'Осторожно, ремонт',
+          'Главная дорога',
+          'Одностороннее движение',
+          'Стоянка разрешена'
+        ],
+        correct: 1,
+        explain: 'Знак 2.1 «Главная дорога». Машины на этой дороге имеют преимущество перед теми, кто выезжает со второстепенной.'
+      },
+      {
+        signs: ['roadworks'],
+        q: 'Что означает этот знак?',
+        options: [
+          'Дорожные работы',
+          'Обрыв',
+          'Дикие животные',
+          'Боковой ветер'
+        ],
+        correct: 0,
+        explain: 'Знак 1.25 «Дорожные работы». Впереди ремонт дороги. Будь особенно внимателен: могут быть объезды, ямы, техника.'
+      },
+      {
+        signs: ['speed40'],
+        q: 'Что требует этот знак с цифрой?',
+        options: [
+          'Ехать не быстрее 40 км/ч',
+          'Ехать не медленнее 40 км/ч',
+          'Через 40 метров — перекрёсток',
+          'Ограничение только для грузовиков'
+        ],
+        correct: 0,
+        explain: 'Знак 3.24 «Ограничение максимальной скорости». Водитель не должен ехать быстрее указанной цифры — 40 км/ч.'
+      },
+      {
+        signs: ['busstop'],
+        q: 'Что означает этот синий знак с автобусом и буквой «А»?',
+        options: [
+          'Автовокзал',
+          'Место остановки автобуса',
+          'Движение автобусов запрещено',
+          'Парковка для автобусов'
+        ],
+        correct: 1,
+        explain: 'Знак 5.16 «Место остановки автобуса». Здесь останавливается общественный транспорт. Стоять на остановке пешеходам можно, а вот перебегать дорогу перед автобусом — очень опасно!'
+      },
+      {
+        signs: ['pedestrianpath'],
+        q: 'Что означает этот синий круг?',
+        options: [
+          'Пешеходная дорожка',
+          'Пешеходный переход',
+          'Движение пешеходов запрещено',
+          'Тротуар'
+        ],
+        correct: 0,
+        explain: 'Знак 4.5.1 «Пешеходная дорожка». Двигаться по ней могут только пешеходы. Не путай с пешеходным переходом — это разные знаки!'
+      },
+      {
+        signs: ['crosswalkWarn'],
+        q: 'Чем отличается этот треугольный знак от синего квадратного «Пешеходный переход»?',
+        options: [
+          'Ничем, это одно и то же',
+          'Треугольник предупреждает водителя о переходе впереди, квадрат показывает сам переход',
+          'Треугольник разрешает переходить, квадрат запрещает',
+          'Треугольник только для детей'
+        ],
+        correct: 1,
+        explain: 'Треугольный знак 1.22 — предупреждающий: он заранее сообщает водителю, что скоро будет переход. Синий квадрат 5.19.1 — информационный: он стоит прямо у перехода.'
+      },
+      {
+        emoji: '🙋',
+        q: 'Регулировщик поднял руку вверх. Что должны делать пешеходы?',
+        options: [
+          'Переходить быстрее',
+          'Стоять на месте — движение запрещено',
+          'Переходить только по правой стороне',
+          'Ничего, это только для машин'
+        ],
+        correct: 1,
+        explain: 'Поднятая вверх рука регулировщика означает «внимание». Пешеходы и водители должны стоять и ждать. Это как жёлтый сигнал светофора, только строже.'
+      },
+      {
+        emoji: '🟢',
+        q: 'Зелёный сигнал светофора начал мигать. Что это значит?',
+        options: [
+          'Можно бежать быстрее',
+          'Скоро загорится красный — начинать переход нельзя',
+          'Светофор сломался',
+          'Ничего не значит'
+        ],
+        correct: 1,
+        explain: 'Мигающий зелёный предупреждает, что время перехода заканчивается и скоро загорится красный. Начинать переход нельзя, а если уже переходишь — постарайся закончить.'
+      },
+      {
+        emoji: '🚶',
+        q: 'Вы перешли половину дороги, и загорелся красный. Что делать?',
+        options: [
+          'Бежать назад',
+          'Бежать вперёд',
+          'Закончить переход или остановиться на линии, разделяющей потоки',
+          'Стоять на месте и махать руками'
+        ],
+        correct: 2,
+        explain: 'Правильнее всего — закончить переход или остановиться на осевой линии (если есть островок безопасности). Бежать назад опасно: водители не ждут такого манёвра.'
+      },
+      {
+        emoji: '🚲',
+        q: 'С какого возраста можно ездить на велосипеде по проезжей части дороги?',
+        options: ['С 7 лет', 'С 10 лет', 'С 14 лет', 'С 16 лет'],
+        correct: 2,
+        explain: 'По проезжей части на велосипеде можно ездить с 14 лет и только по крайней правой полосе. Младшим — только по велодорожкам, тротуарам и в парках.'
+      },
+      {
+        emoji: '🟡',
+        q: 'Жёлтый сигнал светофора мигает. Что это значит?',
+        options: [
+          'Светофор сломан — иди как хочешь',
+          'Перекрёсток не регулируется, переходи по знакам и разметке',
+          'Сейчас включится красный',
+          'Можно переходить только вправо'
+        ],
+        correct: 1,
+        explain: 'Мигающий жёлтый означает: светофор не работает в обычном режиме, перекрёсток нерегулируемый. Нужно переходить по знакам, разметке и убедившись, что машины тебя пропускают.'
+      },
+      {
+        emoji: '🚌',
+        q: 'Вы вышли из автобуса на остановке. Как правильно перейти дорогу?',
+        options: [
+          'Обойти автобус спереди',
+          'Обойти автобус сзади',
+          'Дойти до пешеходного перехода',
+          'Перебежать прямо за автобусом'
+        ],
+        correct: 2,
+        explain: 'Обходить автобус ни спереди, ни сзади нельзя — из-за него не видно другие машины. Правильно — дойти до пешеходного перехода.'
+      },
+      {
+        emoji: '📞',
+        q: 'Можно ли переходить дорогу, разговаривая по телефону или слушая музыку в наушниках?',
+        options: [
+          'Да, если переход по зебре',
+          'Да, если тихо',
+          'Нет — нужно смотреть и слушать дорогу',
+          'Да, если держать телефон в руке'
+        ],
+        correct: 2,
+        explain: 'Телефон и наушники отвлекают. Из-за музыки можно не услышать машину, а из-за экрана — не заметить опасность. Переходя дорогу, убирай телефон!'
+      },
+
+      /* ===== СВЕТООТРАЖАЮЩИЕ ЭЛЕМЕНТЫ (ФЛИКЕРЫ) ===== */
+      {
+        emoji: '🔦',
+        q: 'Зачем нужны светоотражающие элементы (фликеры)?',
+        options: [
+          'Чтобы выглядеть ярко и модно',
+          'Чтобы водитель заметил пешехода в темноте',
+          'Чтобы было теплее',
+          'Чтобы светить как фонарик'
+        ],
+        correct: 1,
+        explain: 'В темноте водитель замечает пешехода без фликера всего за 20–30 метров — этого мало, чтобы затормозить. А с фликером пешехода видно уже за 150–200 метров! У водителя появляется время остановиться.'
+      },
+      {
+        emoji: '✨',
+        q: 'Как работает светоотражатель (фликер)?',
+        options: [
+          'Внутри батарейка, и он светится сам',
+          'Он отражает свет фар обратно — водитель видит яркое пятно',
+          'Он просто ярко покрашен',
+          'Он греется и поэтому светится'
+        ],
+        correct: 1,
+        explain: 'Фликер покрыт особым материалом, который отражает свет обратно к источнику — к фарам. Водитель видит яркое пятно и понимает, что впереди пешеход. Никакой батарейки не нужно!'
+      },
+      {
+        emoji: '🎒',
+        q: 'Где нужно носить светоотражающие элементы?',
+        options: [
+          'Только в кармане — там они не мешают',
+          'На видных местах: на куртке, рюкзаке, руках и ногах',
+          'Только на головном уборе',
+          'Только на обуви'
+        ],
+        correct: 1,
+        explain: 'Фликеры крепят на видные места с разных сторон — на куртку, рюкзак, руки, ноги. Чем больше элементов и чем выше они расположены, тем заметнее пешеход для водителя.'
+      },
+      {
+        emoji: '🛡️',
+        q: 'Что делать, если у тебя нет фликера, а идти нужно в темноте?',
+        options: [
+          'Идти как обычно — ничего страшного',
+          'Надеть светлую одежду, взять фонарик и идти по освещённой стороне',
+          'Бежать быстрее, чтобы машины не догнали',
+          'Идти по самой середине дороги, чтобы тебя было видно'
+        ],
+        correct: 1,
+        explain: 'Если фликера нет — надень светлую или яркую одежду, возьми фонарик и выбери освещённую дорогу. Но самый надёжный способ — всё-таки завести фликер: он отражает свет фар и виден за 150–200 метров. Носи его всегда, где бы ты ни шёл!'
+      }
+    ];
+
+    const QUESTIONS_PER_ROUND = 12;
+
+    /* ============================================================
+       СОСТОЯНИЕ
+       ============================================================ */
+    const screen = document.getElementById('screen');
+    const soundBtn = document.getElementById('soundBtn');
+    const LETTERS = ['А', 'Б', 'В', 'Г'];
+    const SIGN_LABELS = ['А', 'Б', 'В'];
+
+    const state = {
+      order: [],
+      idx: 0,
+      score: 0,
+      locked: true,
+      sound: true,
+      current: [],
+      question: null
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* ============================================================
+       ЗВУК
+       ============================================================ */
+    let audioCtx = null;
+
+    function tone(freq, delay, dur, type, vol) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const t0 = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+      } catch (e) { /* звук не критичен */ }
+    }
+
+    function playGood() {
+      tone(700, 0, 0.12, 'sine', 0.16);
+      tone(950, 0.11, 0.18, 'sine', 0.14);
+    }
+
+    function playBad() {
+      tone(240, 0, 0.18, 'square', 0.08);
+      tone(170, 0.15, 0.24, 'square', 0.07);
+    }
+
+    /* ============================================================
+       РЕНДЕР ЗНАКОВ
+       ============================================================ */
+    function renderSigns(keys) {
+      if (!keys || !keys.length) return '';
+      const multi = keys.length > 1;
+      return '<div class="signs">' + keys.map(function (key, i) {
+        return '<div class="sign-wrap">' +
+          '<div class="sign"><img src="' + (SIGNS[key] || '') + '" alt="Дорожный знак" loading="lazy"></div>' +
+          (multi ? '<div class="sign-label">' + SIGN_LABELS[i] + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+    }
+
+    /* ============================================================
+       ЭКРАНЫ
+       ============================================================ */
+    function renderStart() {
+      screen.innerHTML = `
+        <div class="start">
+          <div class="traffic-light">
+            <span class="lamp red"></span>
+            <span class="lamp yellow"></span>
+            <span class="lamp green"></span>
+          </div>
+          <h1>Привет! Я — Светофорик 👋</h1>
+          <p class="lead">Хочешь проверить, как хорошо ты знаешь правила дорожного движения, дорожные знаки и фликеры? Тебя ждут 12 вопросов повышенной сложности!</p>
+          <button type="button" class="btn primary" id="startBtn">Начать игру ▶</button>
+        </div>
+      `;
+      document.getElementById('startBtn').addEventListener('click', startGame);
+    }
+
+    function startGame() {
+      state.order = shuffle(POOL.map(function (_, i) { return i; })).slice(0, QUESTIONS_PER_ROUND);
+      state.idx = 0;
+      state.score = 0;
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = POOL[state.order[state.idx]];
+      const opts = shuffle(q.options.map(function (text, i) {
+        return { text: text, correct: i === q.correct };
+      }));
+
+      state.current = opts;
+      state.question = q;
+      state.locked = false;
+
+      const progress = (state.idx / state.order.length) * 100;
+      const head = q.signs
+        ? renderSigns(q.signs)
+        : '<div class="emoji-big">' + (q.emoji || '❓') + '</div>';
+
+      screen.innerHTML =
+        '<div class="progress">' +
+          '<div class="progress-info">' +
+            '<span>Вопрос ' + (state.idx + 1) + ' из ' + state.order.length + '</span>' +
+            '<span class="score">⭐ ' + state.score + '</span>' +
+          '</div>' +
+          '<div class="bar"><div class="bar-fill" style="width:' + progress + '%"></div></div>' +
+        '</div>' +
+        head +
+        '<h2 class="question">' + q.q + '</h2>' +
+        '<div class="answers"></div>' +
+        '<div class="feedback-slot"></div>';
+
+      const answersEl = screen.querySelector('.answers');
+      opts.forEach(function (opt, i) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'answer';
+        btn.innerHTML = '<span class="badge">' + LETTERS[i] + '</span><span class="answer-text">' + opt.text + '</span>';
+        btn.addEventListener('click', function () { answer(i); });
+        answersEl.appendChild(btn);
+      });
+    }
+
+    function answer(index) {
+      if (state.locked) return;
+      state.locked = true;
+
+      const opts = state.current;
+      const buttons = Array.prototype.slice.call(screen.querySelectorAll('.answer'));
+      const isCorrect = opts[index].correct;
+
+      buttons.forEach(function (btn, i) {
+        btn.disabled = true;
+        if (opts[i].correct) btn.classList.add('correct');
+        if (i === index && !opts[i].correct) btn.classList.add('wrong');
+      });
+
+      if (isCorrect) {
+        state.score++;
+        playGood();
+        const scoreEl = screen.querySelector('.score');
+        if (scoreEl) scoreEl.textContent = '⭐ ' + state.score;
+      } else {
+        playBad();
+      }
+
+      showFeedback(isCorrect, state.question.explain);
+    }
+
+    function showFeedback(good, explain) {
+      const slot = screen.querySelector('.feedback-slot');
+      const isLast = state.idx === state.order.length - 1;
+
+      slot.innerHTML =
+        '<div class="feedback ' + (good ? 'good' : 'bad') + '">' +
+          '<h3>' + (good ? 'Верно! 🎉' : 'Ой, не совсем… 🙈') + '</h3>' +
+          '<p>' + explain + '</p>' +
+          '<button type="button" class="btn primary" id="nextBtn">' +
+            (isLast ? 'Показать результат 🏁' : 'Дальше ▶') +
+          '</button>' +
+        '</div>';
+
+      document.getElementById('nextBtn').addEventListener('click', next);
+    }
+
+    function next() {
+      state.idx++;
+      if (state.idx >= state.order.length) {
+        renderResult();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function renderResult() {
+      const total = state.order.length;
+      const score = state.score;
+      const ratio = score / total;
+
+      let stars = 1;
+      if (ratio >= 0.9) stars = 3;
+      else if (ratio >= 0.6) stars = 2;
+
+      let emoji, title, msg;
+      if (stars === 3) {
+        emoji = '🏆'; title = 'Отлично!';
+        msg = 'Ты настоящий знаток правил дорожного движения, дорожных знаков и фликеров!';
+      } else if (stars === 2) {
+        emoji = '👍'; title = 'Хорошо!';
+        msg = 'Ты много знаешь, но есть над чем поработать. Повтори знаки и правила про фликеры — и попробуй ещё раз!';
+      } else {
+        emoji = '💪'; title = 'Не сдавайся!';
+        msg = 'Правила, знаки и фликеры надо повторить. Попробуй ещё раз — у тебя обязательно получится!';
+      }
+
+      const starStr = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+
+      screen.innerHTML =
+        '<div class="result">' +
+          '<div class="result-emoji">' + emoji + '</div>' +
+          '<h1>' + title + '</h1>' +
+          '<div class="stars">' + starStr + '</div>' +
+          '<p class="score-line">Правильных ответов: <b>' + score + '</b> из <b>' + total + '</b></p>' +
+          '<p class="lead">' + msg + '</p>' +
+          '<button type="button" class="btn primary" id="againBtn">Играть снова 🔁</button>' +
+        '</div>';
+
+      document.getElementById('againBtn').addEventListener('click', startGame);
+    }
+
+    /* ============================================================
+       ЗВУК: ПЕРЕКЛЮЧАТЕЛЬ
+       ============================================================ */
+    soundBtn.addEventListener('click', function () {
+      state.sound = !state.sound;
+      soundBtn.textContent = state.sound ? '🔊' : '🔇';
+      soundBtn.setAttribute('aria-label', state.sound ? 'Выключить звук' : 'Включить звук');
+      if (state.sound) tone(520, 0, 0.1, 'sine', 0.12);
+    });
+
+    renderStart();
+  })();
+  </script>
+</body>
+</html>
